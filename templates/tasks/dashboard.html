@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Workspace{% endblock %}
+{% block content %}
+<section class="dash-head">
+  <div>
+    <small>✦ &nbsp; YOUR PERSONAL WORKSPACE</small>
+    <h1>Good to see you, <em>{{ user.username }}.</em></h1>
+    <p class="muted">A little progress each day adds up. What's on your mind?</p>
+  </div>
+  <div class="date">{% now "l, j F Y" %}</div>
+</section>
+
+<section class="overall">
+  <div class="overall-top">
+    <div>
+      <small>OVERALL PROGRESS</small>
+      <h2>{{ message }}</h2>
+    </div>
+    <div class="big-percent"><span data-count="{{ percent }}">{{ percent }}</span>%</div>
+  </div>
+  <div class="pbar" role="progressbar" aria-valuenow="{{ percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Overall progress">
+    <i style="--w: {{ percent }}%"></i>
+  </div>
+  <p class="muted small-text">{{ total_done }} of {{ total_done|add:total_open }} tasks completed across {{ total_lists }} list{{ total_lists|pluralize }}.</p>
+</section>
+
+<div class="stats">
+  <div><i>▤</i><b>{{ total_lists }}</b><small>YOUR LISTS</small></div>
+  <div><i>◷</i><b>{{ total_open }}</b><small>OPEN TASKS</small></div>
+  <div><i>✓</i><b>{{ done_today }}</b><small>DONE TODAY</small></div>
+  <div class="{% if overdue %}warn{% endif %}"><i>!</i><b>{{ overdue }}</b><small>OVERDUE</small></div>
+</div>
+
+{% if attention %}
+<section class="attention">
+  <div class="section-title"><div><small>HEADS UP</small><h2>Needs attention</h2></div><span>Overdue or due within 3 days</span></div>
+  <ul>
+    {% for item in attention %}
+      <li>
+        <a href="{% url 'list_detail' item.task_list.pk %}">
+          <span class="a-emoji">{{ item.task_list.emoji }}</span>
+          <span class="a-text">{{ item.text }}<small>{{ item.task_list.name }}</small></span>
+          <span class="chip {% if item.is_overdue %}late{% elif item.is_due_today %}today{% else %}soon{% endif %}">
+            {% if item.is_overdue %}Overdue · {{ item.due_date|date:"j M" }}{% elif item.is_due_today %}Due today{% else %}{{ item.due_date|date:"D j M" }}{% endif %}
+          </span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<div class="section-title">
+  <div><small>STAY ON TOP OF IT</small><h2>Your lists</h2></div>
+  <form method="post" action="{% url 'add_samples' %}">{% csrf_token %}<button class="btn quiet small">✦ Add sample tasks</button></form>
+</div>
+
+<section class="workspace">
+  <div class="list-grid">
+    {% for task_list in lists %}
+      <a class="list-card{% if task_list.percent == 100 %} complete{% endif %}" href="{% url 'list_detail' task_list.pk %}">
+        <div class="list-top"><i>{{ task_list.emoji }}</i><span>{% if task_list.percent == 100 %}🎉{% else %}↗{% endif %}</span></div>
+        <h3>{{ task_list.name }}</h3>
+        <p>{{ task_list.open_total }} open · {{ task_list.item_total }} total{% if task_list.overdue_total %} · <b class="late-text">{{ task_list.overdue_total }} overdue</b>{% endif %}</p>
+        <div class="mini-row">
+          <div class="pbar slim" role="progressbar" aria-valuenow="{{ task_list.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ task_list.name }} progress"><i style="--w: {{ task_list.percent }}%"></i></div>
+          <span>{{ task_list.percent }}%</span>
+        </div>
+      </a>
+    {% empty %}
+      <div class="empty">
+        <b>✧</b>
+        <h3>Your space is full of possibility.</h3>
+        <p>Create your first list, or load a few sample lists to explore how Taskflow works.</p>
+        <form method="post" action="{% url 'add_samples' %}">{% csrf_token %}<button class="btn small">✦ Add sample tasks</button></form>
+      </div>
+    {% endfor %}
+  </div>
+
+  <aside class="create-card">
+    <i>＋</i>
+    <h3>Create a new list</h3>
+    <p class="muted">Give your next focus a name and an icon.</p>
+    <form method="post" action="{% url 'create_list' %}" class="fields">
+      {% csrf_token %}
+      <label for="list-name">List name</label>
+      <input id="list-name" name="name" maxlength="80" required placeholder="e.g. This week's priorities">
+      <label>Icon</label>
+      <div class="emoji-pick">
+        {% for e in emojis %}<label><input type="radio" name="emoji" value="{{ e }}" {% if forloop.first %}checked{% endif %}><span>{{ e }}</span></label>{% endfor %}
+      </div>
+      <button class="btn full">Create list →</button>
+    </form>
+  </aside>
+</section>
+{% endblock %}

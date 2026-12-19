@@ -1,0 +1,68 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Team 50: HarvestGuard AI{% endblock %} · HarvestGuard AI</title>
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}"><b>✓</b> Team 50: HarvestGuard AI<span>.</span></a>
+    <nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch between light and dark mode" title="Light / dark mode (D)">
+        <span class="sun" aria-hidden="true">☀</span><span class="moon" aria-hidden="true">☾</span>
+      </button>
+      {% if user.is_authenticated %}
+        <span class="avatar">{{ user.username|first|upper }}</span>
+        <span class="username">{{ user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn quiet small">Log out ↗</button></form>
+      {% else %}
+        <a href="{% url 'login' %}">Log in</a>
+        <a class="btn small" href="{% url 'signup' %}">Get started →</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="shell">
+    {% if messages %}
+      <div class="messages" role="status">
+        {% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+      <small>PLEASE CONFIRM</small>
+      <h2 id="confirm-text">Are you sure?</h2>
+      <div class="modal-actions">
+        <button type="button" class="btn quiet" data-close>Cancel</button>
+        <button type="button" class="btn danger" id="confirm-yes">Yes, delete</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Make space for what matters.</span>
+    <span class="hints">Shortcuts: <kbd>N</kbd> new task · <kbd>/</kbd> search · <kbd>D</kbd> dark mode</span>
+    <span>Team 50: HarvestGuard AI Taskflow © {% now "Y" %}</span>
+  </footer>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>

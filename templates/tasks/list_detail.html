@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}{{ task_list.name }}{% endblock %}
+{% block content %}
+<div class="crumb"><a href="{% url 'dashboard' %}">← All lists</a><span>/ {{ task_list.name }}</span></div>
+
+<section class="list-head">
+  <div>
+    <small>✦ &nbsp; YOUR FOCUS LIST</small>
+    <h1><span class="h-emoji">{{ task_list.emoji }}</span> {{ task_list.name }}</h1>
+  </div>
+  <div class="tools">
+    <a class="btn quiet small" href="{% url 'export_list' task_list.pk %}">Export CSV</a>
+    <button class="btn quiet small" data-open="rename-modal">Rename</button>
+    <button class="btn danger-light small" data-open="delete-modal">Delete list</button>
+  </div>
+</section>
+
+<section class="progress-card" id="progress-card" data-percent="{{ stats.percent }}">
+  <div class="pc-top">
+    <p class="pc-message" id="pc-message">{{ stats.message }}</p>
+    <div class="big-percent"><span id="pc-percent">{{ stats.percent }}</span>%</div>
+  </div>
+  <div class="pbar" role="progressbar" aria-valuenow="{{ stats.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="List progress" id="pc-bar">
+    <i id="pc-fill" style="--w: {{ stats.percent }}%"></i>
+  </div>
+  <div class="pc-chips">
+    <span class="chip"><b id="st-open">{{ stats.open }}</b> open</span>
+    <span class="chip done-chip"><b id="st-done">{{ stats.done }}</b> done</span>
+    <span class="chip late" id="st-overdue-wrap" {% if not stats.overdue %}hidden{% endif %}><b id="st-overdue">{{ stats.overdue }}</b> overdue</span>
+  </div>
+</section>
+
+<section class="task-panel">
+  <form method="post" action="{% url 'create_item' task_list.pk %}" class="add-form">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <b>＋</b>
+    <input name="text" id="new-task" maxlength="240" placeholder="Add a task and press Enter..." required aria-label="New task">
+    <select name="priority" aria-label="Priority">
+      {% for value, label in priorities %}<option value="{{ value }}" {% if value == 'medium' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <input type="date" name="due_date" aria-label="Due date">
+    <button class="btn">Add task →</button>
+  </form>
+  <p class="add-extra"><button type="button" class="linklike" data-open="bulk-modal">Add many at once</button></p>
+
+  <div class="filters">
+    <div>
+      <a class="{% if filter_value == 'all' %}active{% endif %}" href="{% querystring filter='all' %}">All</a>
+      <a class="{% if filter_value == 'open' %}active{% endif %}" href="{% querystring filter='open' %}">Open</a>
+      <a class="{% if filter_value == 'done' %}active{% endif %}" href="{% querystring filter='done' %}">Completed</a>
+    </div>
+    <form method="get" class="find-form" id="find-form">
+      <input type="hidden" name="filter" value="{{ filter_value }}">
+      <input type="search" name="q" id="search" value="{{ q }}" placeholder="Search tasks" aria-label="Search tasks">
+      <select name="sort" aria-label="Sort tasks" data-autosubmit>
+        <option value="manual" {% if sort == 'manual' %}selected{% endif %}>My order</option>
+        <option value="due" {% if sort == 'due' %}selected{% endif %}>Due date</option>
+        <option value="priority" {% if sort == 'priority' %}selected{% endif %}>Priority</option>
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+      </select>
+      <button class="btn quiet small">Go</button>
+    </form>
+  </div>
+
+  <div id="task-list" data-reorder-url="{% url 'reorder_items' task_list.pk %}" {% if sortable %}data-sortable{% endif %}>
+    {% for item in items %}
+      <article class="task-row{% if item.is_done %} done{% endif %}{% if item.is_overdue %} overdue{% endif %}" data-id="{{ item.pk }}">
+        {% if sortable %}<button type="button" class="handle" data-handle aria-label="Reorder “{{ item.text }}”. Use the up and down arrow keys.">⋮⋮</button>{% endif %}
+        <form method="post" action="{% url 'toggle_item' task_list.pk item.pk %}" data-ajax="toggle">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="check{% if item.is_done %} checked{% endif %}" aria-pressed="{{ item.is_done|yesno:'true,false' }}" aria-label="Toggle completion of “{{ item.text }}”">{% if item.is_done %}✓{% endif %}</button>
+        </form>
+        <div class="task-text">
+          <span>{{ item.text }}</span>
+          <div class="meta">
+            <span class="prio {{ item.priority }}">{{ item.get_priority_display }}</span>
+            {% if item.due_date %}
+              <span class="chip {% if item.is_overdue %}late{% elif item.is_due_today %}today{% else %}soon{% endif %}" data-date="{{ item.due_date|date:'D j M' }}">
+                {% if item.is_overdue %}Overdue · {% elif item.is_due_today %}Today · {% endif %}{{ item.due_date|date:"D j M" }}
+              </span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="icon-btn" type="button" data-edit data-url="{% url 'edit_item' task_list.pk item.pk %}" data-text="{{ item.text }}" data-priority="{{ item.priority }}" data-due="{{ item.due_date|date:'Y-m-d' }}" aria-label="Edit “{{ item.text }}”">✎</button>
+          <form method="post" action="{% url 'delete_item' task_list.pk item.pk %}" data-confirm="Delete this task?" data-ajax="delete">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="icon-btn delete" aria-label="Delete “{{ item.text }}”">×</button>
+          </form>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty task-empty">
+        <b>✧</b>
+        <h3>{% if q %}No tasks match “{{ q }}”{% else %}Nothing here just yet{% endif %}</h3>
+        <p>{% if q %}Try a different search.{% else %}Add a task above to get your momentum started.{% endif %}</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if stats.done %}
+    <form method="post" action="{% url 'clear_completed' task_list.pk %}" class="clear-form" data-confirm="Remove all completed tasks from this list?">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="linklike">Clear completed tasks</button>
+    </form>
+  {% endif %}
+</section>
+
+<div class="modal" id="rename-modal" hidden>
+  <div class="modal-box"><button class="close" data-close aria-label="Close">×</button>
+    <small>UPDATE YOUR SPACE</small><h2>Edit this list</h2>
+    <form method="post" action="{% url 'rename_list' task_list.pk %}" class="fields">
+      {% csrf_token %}
+      <label for="rename-name">List name</label>
+      <input id="rename-name" name="name" value="{{ task_list.name }}" maxlength="80" required>
+      <label>Icon</label>
+      <div class="emoji-pick">
+        {% for e in emojis %}<label><input type="radio" name="emoji" value="{{ e }}" {% if e == task_list.emoji %}checked{% endif %}><span>{{ e }}</span></label>{% endfor %}
+      </div>
+      <button class="btn full">Save changes</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="delete-modal" hidden>
+  <div class="modal-box"><button class="close" data-close aria-label="Close">×</button>
+    <small>ARE YOU SURE?</small><h2>Delete this list?</h2>
+    <p class="muted">This permanently deletes the list and all its tasks.</p>
+    <form method="post" action="{% url 'delete_list' task_list.pk %}">{% csrf_token %}<button class="btn danger full">Yes, delete list</button></form>
+  </div>
+</div>
+
+<div class="modal" id="edit-modal" hidden>
+  <div class="modal-box"><button class="close" data-close aria-label="Close">×</button>
+    <small>MAKE AN EDIT</small><h2>Update task</h2>
+    <form method="post" id="edit-form" class="fields">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label for="edit-text">Task</label>
+      <input id="edit-text" name="text" maxlength="240" required>
+      <label for="edit-priority">Priority</label>
+      <select id="edit-priority" name="priority">{% for value, label in priorities %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label for="edit-due">Due date</label>
+      <input id="edit-due" type="date" name="due_date">
+      <button class="btn full">Save task</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="bulk-modal" hidden>
+  <div class="modal-box"><button class="close" data-close aria-label="Close">×</button>
+    <small>SAVE TIME</small><h2>Add many tasks</h2>
+    <p class="muted">Type or paste one task per line (up to 50).</p>
+    <form method="post" action="{% url 'bulk_create_items' task_list.pk %}" class="fields">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label for="bulk-lines" class="sr-only">Tasks</label>
+      <textarea id="bulk-lines" name="lines" rows="7" placeholder="Buy milk&#10;Call the bank&#10;Plan Saturday"></textarea>
+      <button class="btn full">Add tasks</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

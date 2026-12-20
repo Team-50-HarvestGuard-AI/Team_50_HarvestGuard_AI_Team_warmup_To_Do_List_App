@@ -17,6 +17,12 @@ A responsive, server-rendered to-do app with accounts, private lists, live progr
 - **Add sample tasks** button (and `seed_demo` command) that creates four ready-made lists with plenty of tasks.
 - **Keyboard shortcuts:** `N` new task, `/` search, `D` dark mode.
 
+<img width="1920" height="1080" alt="1" src="https://github.com/user-attachments/assets/ae546f38-9da3-4441-8f23-c55ef8d204e4" />
+<img width="1920" height="1080" alt="2" src="https://github.com/user-attachments/assets/3a4ca69e-b2f2-4312-8f3d-c8a0ac020e8e" />
+<img width="1920" height="1080" alt="3" src="https://github.com/user-attachments/assets/c3debde4-34c3-4d6e-82b3-a56d9767a3c0" />
+<img width="1920" height="1080" alt="4" src="https://github.com/user-attachments/assets/653411ef-7bb3-4aae-983d-e3e8940d6f03" />
+<img width="1920" height="1080" alt="5" src="https://github.com/user-attachments/assets/53ddbc43-7589-4b9d-917a-8cd97b41e3fc" />
+
 ## Stack
 Python 3.10+, Django 5.2, SQLite, plain HTML / CSS / JavaScript (no build step).
 

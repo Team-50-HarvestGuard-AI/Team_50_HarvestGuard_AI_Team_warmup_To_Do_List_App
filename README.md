@@ -10,7 +10,7 @@ A responsive, server-rendered to-do app with accounts, private lists, live progr
 - **Priority + due dates:** High / Medium / Low labels, "Today" and "Overdue" highlights, and a **Needs attention** panel on the dashboard.
 - **Drag-and-drop reordering** (mouse, touch, or the up/down arrow keys on a task's handle). The order is saved.
 - **Instant ticking and deleting** without page reloads (falls back to normal page loads if JavaScript fails).
-- **Confetti** when you finish every task in a list 🎉.
+- **Confetti** when you finish every task in a list.
 - **Search, sort (my order / due date / priority / newest) and filters** (All / Open / Completed).
 - **Add many tasks at once** (one per line), **Clear completed**, **Export list as CSV**.
 - **List icons:** pick an emoji for each list.
